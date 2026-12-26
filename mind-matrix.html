@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Mind Matrix</title>
+<meta name="claude:search" content="Mind Matrix is a brain-training grid memory game. Watch tiles light up, then tap the same tiles from memory across endless levels with three lives, scoring and a high score. Dark neon cyber style, works with touch, mouse and keyboard.">
+<style>
+/* Layout: one centred column; HUD, status line, square board. Single dark neon look. */
+:root{
+  color-scheme:dark;
+  --bg:#070a16; --panel:#0f1530; --tile:#151d3f; --line:#2b3770;
+  --cyan:#2ff3ff; --purple:#b26bff; --red:#ff3d6e; --text:#e8ecff; --dim:#8c97c4;
+  --mono:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  font-family:var(--sans);color:var(--text);background:var(--bg);
+  background-image:
+    radial-gradient(ellipse at 15% 0%,#2a125299,transparent 55%),
+    radial-gradient(ellipse at 90% 100%,#0a4a6088,transparent 55%),
+    linear-gradient(#ffffff08 1px,transparent 1px),
+    linear-gradient(90deg,#ffffff08 1px,transparent 1px);
+  background-size:auto,auto,32px 32px,32px 32px;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
+  overflow-x:hidden;
+}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.screen{
+  min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+  padding-block:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+h1{
+  font-family:var(--mono);font-size:clamp(2.6rem,13vw,4.6rem);line-height:1;text-align:center;
+  text-transform:uppercase;letter-spacing:.08em;
+}
+h1 span{display:block}
+h1 span:first-child{color:var(--cyan);text-shadow:0 0 8px var(--cyan),0 0 32px #2ff3ff88}
+h1 span:last-child{color:var(--purple);text-shadow:0 0 8px var(--purple),0 0 32px #b26bff88}
+.logo{display:grid;grid-template-columns:repeat(3,22px);gap:6px}
+.logo i{height:22px;border-radius:5px;background:var(--tile);border:1px solid var(--line);animation:blink 3s infinite}
+.logo i:nth-child(1),.logo i:nth-child(5),.logo i:nth-child(9){--c:var(--cyan)}
+.logo i:nth-child(3),.logo i:nth-child(7){--c:var(--purple);animation-delay:1.5s}
+.logo i:nth-child(even){animation:none}
+@keyframes blink{20%,45%{background:var(--c);box-shadow:0 0 16px var(--c)}}
+.rules{color:var(--dim);text-align:center;max-width:34ch;line-height:1.55}
+.label{font-size:.7rem;letter-spacing:.2em;text-transform:uppercase;color:var(--dim)}
+.best{text-align:center}
+.best b{display:block;font:700 2rem var(--mono);color:var(--cyan);font-variant-numeric:tabular-nums}
+.btn{
+  min-width:220px;min-height:54px;border-radius:12px;border:0;font:700 1.05rem var(--mono);
+  letter-spacing:.2em;text-transform:uppercase;color:#05070f;
+  background:linear-gradient(90deg,var(--cyan),var(--purple));box-shadow:0 0 24px #2ff3ff55,0 0 40px #b26bff44;
+  transition:transform .15s,box-shadow .15s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 0 32px #2ff3ff88,0 0 56px #b26bff66}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line);box-shadow:none}
+
+.wrap{width:min(100%,480px,max(260px,calc(100vh - 250px)));display:flex;flex-direction:column;gap:14px}
+@supports (height:100dvh){.wrap{width:min(100%,480px,max(260px,calc(100dvh - 250px)))}}
+.hud{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;min-width:0}
+.stat b{display:block;font:700 1.3rem/1.5 var(--mono);font-variant-numeric:tabular-nums}
+#hearts{color:var(--red);text-shadow:0 0 10px var(--red)}
+#hearts .lost{color:var(--line);text-shadow:none}
+.status{text-align:center;min-height:3.2em}
+.status strong{display:block;font:700 1.05rem var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.status small{color:var(--dim);font-size:.85rem}
+.bar{height:4px;background:var(--panel);border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--purple));transform-origin:left;transform:scaleX(0)}
+
+.board{display:grid;gap:clamp(5px,1.6vw,10px);aspect-ratio:1;width:100%;perspective:800px}
+.tile{position:relative;min-width:0;min-height:0;padding:0;border:0;background:none;border-radius:10px;animation:pop .3s both}
+.face{
+  position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  transition:transform .35s cubic-bezier(.3,.7,.3,1.2);border:1px solid var(--line);
+}
+.front{background:linear-gradient(145deg,#1a2450,var(--tile))}
+.back{transform:rotateY(-180deg);background:var(--cyan);border-color:#fff8;box-shadow:0 0 18px var(--cyan),inset 0 0 14px #fff9}
+.playing .tile:not(.found):not(.wrong):hover .front{border-color:var(--purple);box-shadow:0 0 12px #b26bff77}
+.tile.lit .front,.tile.found .front,.tile.wrong .front,.tile.missed .front{transform:rotateY(180deg)}
+.tile.lit .back,.tile.found .back,.tile.wrong .back,.tile.missed .back{transform:rotateY(0)}
+.tile.wrong .back{background:var(--red);box-shadow:0 0 20px var(--red)}
+.tile.missed .back{background:#3b1d66;border:2px dashed var(--purple);box-shadow:0 0 12px var(--purple)}
+.tile.wrong{animation:shake .35s}
+.board.cleared .tile.found .back{background:var(--purple);box-shadow:0 0 22px var(--purple)}
+@keyframes pop{from{opacity:.3;transform:scale(.8)}}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+
+.tools{display:flex;justify-content:space-between;gap:8px}
+.small{background:none;border:1px solid var(--line);border-radius:8px;padding:8px 14px;font-size:.8rem;color:var(--dim);min-height:40px}
+.modal{
+  position:fixed;inset:0;background:#04060ecc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;overflow:auto;z-index:5;
+  padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+}
+.card{
+  margin:auto;width:min(100%,360px);background:var(--panel);border:1px solid var(--purple);border-radius:18px;
+  box-shadow:0 0 40px #b26bff55;padding:24px;display:flex;flex-direction:column;align-items:center;gap:14px;animation:pop .35s both;
+}
+.card h2{font:700 1.7rem var(--mono);color:var(--red);text-shadow:0 0 14px var(--red);text-transform:uppercase;letter-spacing:.1em}
+#newBest{color:var(--cyan);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<main id="start" class="screen">
+  <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1><span>Mind</span> <span>Matrix</span></h1>
+  <p class="rules">Watch the tiles light up, then tap the same ones from memory. You have three lives.</p>
+  <div class="best"><span class="label">High score</span><b id="startBest">0</b></div>
+  <button class="btn" id="play">Play</button>
+  <button class="small" data-mute>Sound: on</button>
+</main>
+
+<main id="game" class="screen" hidden>
+  <div class="wrap">
+    <div class="hud">
+      <div class="stat"><span class="label">Level</span><b id="level">1</b></div>
+      <div class="stat"><span class="label">Score</span><b id="score">0</b></div>
+      <div class="stat"><span class="label">Lives</span><b id="hearts" role="img"></b></div>
+    </div>
+    <div class="status" aria-live="polite"><strong id="msg"></strong><small id="sub"></small></div>
+    <div class="bar"><i id="timer"></i></div>
+    <div class="board" id="board"></div>
+    <div class="tools">
+      <button class="small" id="quit">Menu</button>
+      <button class="small" data-mute>Sound: on</button>
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="over" hidden role="dialog" aria-modal="true" aria-labelledby="overTitle">
+  <div class="card">
+    <h2 id="overTitle">Game over</h2>
+    <p id="newBest" hidden>New high score!</p>
+    <div class="best"><span class="label">Score</span><b id="finalScore">0</b></div>
+    <p class="rules" id="summary"></p>
+    <button class="btn" id="again">Play again</button>
+    <button class="btn ghost" id="menu">Menu</button>
+  </div>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const KEY = "mindMatrixHighScore";
+let best = 0;
+try { best = Number(localStorage.getItem(KEY)) || 0; } catch {}
+
+/* ---------- Difficulty: tune the game here ---------- */
+function config(level) {
+  const size = level <= 3 ? 3 : level <= 8 ? 4 : level <= 15 ? 5 : 6;
+  const targets = Math.min(3 + Math.floor((level - 1) / 2), Math.floor(size * size * 0.45));
+  const showMs = Math.max(900, 2600 - (level - 1) * 80);
+  return { size, targets, showMs };
+}
+
+/* ---------- Sound (Web Audio, no files) ---------- */
+let ctx = null, muted = false;
+function unlockAudio() {
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
+  } catch {}
+}
+function tone(freq, dur, { type = "sine", delay = 0, vol = 0.12, to } = {}) {
+  if (!ctx || muted) return;
+  const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+const sfx = {
+  click: () => tone(520, 0.07, { type: "triangle" }),
+  hit: n => tone(520 * Math.pow(2, Math.min(n, 16) / 12), 0.12, { type: "triangle" }),
+  reveal: () => tone(300, 0.25, { to: 700, vol: 0.07 }),
+  levelUp: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, { delay: i * 0.08 })),
+  error: () => { tone(180, 0.3, { type: "sawtooth", to: 70 }); tone(130, 0.3, { type: "square", to: 60, vol: 0.06 }); },
+  over: () => [392, 311, 247, 196].forEach((f, i) => tone(f, 0.3, { delay: i * 0.18, type: "triangle" }))
+};
+
+/* ---------- State ---------- */
+let S = null, timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+const board = $("board");
+
+function show(id) {
+  $("start").hidden = id !== "start";
+  $("game").hidden = id !== "game";
+  $("over").hidden = true;
+  $("startBest").textContent = best.toLocaleString();
+}
+function hud() {
+  $("level").textContent = S.level;
+  $("score").textContent = S.score.toLocaleString();
+  $("hearts").innerHTML = [0, 1, 2].map(i => `<span class="${i < S.lives ? "" : "lost"}">\u2665</span>`).join("");
+  $("hearts").setAttribute("aria-label", S.lives + " of 3 lives");
+}
+function say(msg, sub = "") { $("msg").textContent = msg; $("sub").textContent = sub; }
+function bar(ms) {
+  const t = $("timer");
+  t.getAnimations().forEach(a => a.cancel());
+  if (ms) t.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: ms, easing: "linear", fill: "forwards" });
+}
+
+function startGame() {
+  unlockAudio(); sfx.click();
+  S = { level: 1, score: 0, lives: 3, streak: 0, startBest: best, phase: "idle" };
+  show("game"); hud(); startLevel();
+}
+
+function startLevel() {
+  clearTimers();
+  const c = config(S.level);
+  const cells = [...Array(c.size * c.size).keys()];
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
+  Object.assign(S, { cfg: c, pattern: new Set(cells.slice(0, c.targets)), found: new Set(), mistakes: 0, elapsed: 0 });
+
+  board.className = "board";
+  board.style.gridTemplateColumns = board.style.gridTemplateRows = `repeat(${c.size},minmax(0,1fr))`;
+  board.replaceChildren(...[...Array(c.size * c.size).keys()].map(i => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "tile"; b.dataset.i = i;
+    b.style.animationDelay = (i % c.size + Math.floor(i / c.size)) * 25 + "ms";
+    b.setAttribute("aria-label", `Row ${Math.floor(i / c.size) + 1}, column ${i % c.size + 1}`);
+    b.innerHTML = '<span class="face front"></span><span class="face back"></span>';
+    return b;
+  }));
+  hud();
+  reveal();
+}
+
+function reveal() {
+  clearTimers();
+  S.phase = "ready";
+  board.classList.remove("playing");
+  bar(0);
+  say("Get ready", `${S.cfg.size}\u00d7${S.cfg.size} grid, ${S.cfg.targets} tiles`);
+  later(() => {
+    S.phase = "show";
+    say("Memorize", `${(S.cfg.showMs / 1000).toFixed(1)} seconds`);
+    S.pattern.forEach(i => { if (!S.found.has(i)) board.children[i].classList.add("lit"); });
+    sfx.reveal(); bar(S.cfg.showMs);
+    later(() => {
+      [...board.children].forEach(t => t.classList.remove("lit"));
+      S.phase = "recall"; S.since = performance.now();
+      board.classList.add("playing");
+      say("Your turn", remaining());
+    }, S.cfg.showMs);
+  }, 700);
+}
+const remaining = () => { const n = S.cfg.targets - S.found.size; return `${n} tile${n === 1 ? "" : "s"} to find`; };
+
+function tap(tile) {
+  if (!S || S.phase !== "recall") return;
+  const i = Number(tile.dataset.i);
+  if (tile.classList.contains("found") || tile.classList.contains("wrong")) return;
+  unlockAudio();
+
+  if (S.pattern.has(i)) {
+    S.found.add(i); tile.classList.add("found"); sfx.hit(S.found.size);
+    if (S.found.size === S.cfg.targets) clearLevel();
+    else say("Your turn", remaining());
+    return;
+  }
+
+  S.lives--; S.mistakes++; S.streak = 0;
+  tile.classList.add("wrong"); sfx.error();
+  if (navigator.vibrate) { try { navigator.vibrate(80); } catch {} }
+  hud();
+  if (S.lives === 0) gameOver();
+  else say("Wrong tile", `${S.lives} ${S.lives === 1 ? "life" : "lives"} left. ${remaining()}`);
+}
+
+function clearLevel() {
+  S.phase = "done";
+  board.classList.remove("playing"); board.classList.add("cleared");
+  const n = S.cfg.targets;
+  const seconds = (S.elapsed + performance.now() - S.since) / 1000;
+  const base = n * 100;
+  const speed = Math.round(n * 80 * Math.max(0, 1 - seconds / (n * 1.6)));
+  const accuracy = Math.round(base * 0.5 * Math.max(0, 1 - S.mistakes / 2));
+  S.streak = S.mistakes ? 0 : S.streak + 1;
+  const streak = S.streak > 1 ? Math.min(S.streak, 10) * 50 : 0;
+  const total = base + speed + accuracy + streak;
+  S.score += total;
+  saveBest(); hud(); sfx.levelUp();
+  say(`Level clear +${total.toLocaleString()}`,
+      `Speed +${speed}, accuracy +${accuracy}` + (streak ? `, streak \u00d7${S.streak} +${streak}` : ""));
+  later(() => { S.level++; startLevel(); }, 1600);
+}
+
+function saveBest() {
+  if (S.score <= best) return;
+  best = S.score;
+  try { localStorage.setItem(KEY, String(best)); } catch {}
+}
+
+function gameOver() {
+  S.phase = "over";
+  clearTimers(); saveBest(); sfx.over();
+  board.classList.remove("playing");
+  S.pattern.forEach(i => { if (!S.found.has(i)) board.children[i].classList.add("missed"); });
+  say("Out of lives", "Here are the tiles you missed");
+  later(() => {
+    $("finalScore").textContent = S.score.toLocaleString();
+    $("newBest").hidden = !(S.score > S.startBest);
+    $("summary").textContent = `You reached level ${S.level}. High score: ${best.toLocaleString()}.`;
+    $("over").hidden = false;
+    $("game").inert = true;
+    $("again").focus();
+  }, 1500);
+}
+
+function toMenu() {
+  if (S) { saveBest(); S.phase = "idle"; }
+  clearTimers(); bar(0); $("game").inert = false; show("start"); $("play").focus();
+}
+
+/* ---------- Input ---------- */
+// pointerdown gives instant touch response; click with detail 0 covers keyboard and assistive tech
+board.addEventListener("pointerdown", e => {
+  const t = e.target.closest(".tile");
+  if (t && e.button === 0) tap(t);
+});
+board.addEventListener("click", e => {
+  const t = e.target.closest(".tile");
+  if (t && e.detail === 0) tap(t);
+});
+document.addEventListener("keydown", e => {
+  const i = [...board.children].indexOf(document.activeElement);
+  if (i < 0 || !S) return;
+  const n = S.cfg.size;
+  const step = { ArrowLeft: i % n ? -1 : 0, ArrowRight: i % n < n - 1 ? 1 : 0, ArrowUp: -n, ArrowDown: n }[e.key];
+  if (step === undefined) return;
+  e.preventDefault();
+  board.children[i + step]?.focus();
+});
+$("play").addEventListener("click", startGame);
+$("again").addEventListener("click", () => { $("game").inert = false; startGame(); });
+$("menu").addEventListener("click", () => { unlockAudio(); sfx.click(); toMenu(); });
+$("quit").addEventListener("click", () => { unlockAudio(); sfx.click(); toMenu(); });
+document.querySelectorAll("[data-mute]").forEach(b => b.addEventListener("click", () => {
+  muted = !muted;
+  document.querySelectorAll("[data-mute]").forEach(x => x.textContent = "Sound: " + (muted ? "off" : "on"));
+  unlockAudio(); sfx.click();
+}));
+
+// Leaving the tab: freeze the clock, and replay the pattern if it was still being shown
+document.addEventListener("visibilitychange", () => {
+  if (!S) return;
+  if (document.hidden) {
+    if (S.phase === "ready" || S.phase === "show") {
+      clearTimers(); bar(0); S.phase = "paused";
+      [...board.children].forEach(t => t.classList.remove("lit"));
+    } else if (S.phase === "recall") S.elapsed += performance.now() - S.since;
+  } else if (S.phase === "paused") reveal();
+  else if (S.phase === "recall") S.since = performance.now();
+});
+
+show("start");
+})();
+</script>
+</body>
+</html>
