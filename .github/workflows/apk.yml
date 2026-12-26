@@ -117,7 +117,11 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          if ! printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks" \
+             || ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" > /dev/null; then
+            echo "::error::KEYSTORE_BASE64 ya KEYSTORE_PASSWORD secret galat hai. Dobara poora copy karke daalo."
+            exit 1
+          fi
           KEYSTORE_FILE="$RUNNER_TEMP/release.jks" gradle -p android assembleRelease
       - uses: actions/upload-artifact@v4
         with:
