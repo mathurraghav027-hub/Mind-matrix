@@ -49,7 +49,7 @@ jobs:
               namespace 'com.mindmatrix.game'
               compileSdk 35
               defaultConfig {
-                  applicationId 'com.mindmatrix.game'
+                  applicationId 'com.mathurraghav.mindmatrix'
                   minSdk 24
                   targetSdk 35
                   versionCode 1
