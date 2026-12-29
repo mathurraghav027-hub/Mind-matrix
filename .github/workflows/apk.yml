@@ -141,7 +141,7 @@ jobs:
       - name: Prepare website
         run: |
           mkdir site
-          cp index.html mind-matrix-logo.png site/
+          cp index.html mind-matrix-logo.png vm-games-logo.png site/
           cp android/app/build/outputs/apk/release/app-release.apk site/mind-matrix.apk
       - uses: actions/upload-pages-artifact@v3
         with:
