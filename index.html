@@ -21,10 +21,18 @@
   article .logo { width: 90px; margin: 0 auto 8px; }
   .btn { display: inline-block; margin-top: 10px; padding: 10px 18px; border-radius: 8px; background: #2f9e44; color: #fff; font-weight: 700; text-decoration: none; }
   footer { text-align: center; opacity: .6; padding: 24px; font-size: .9rem; }
+  button.btn { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
+  #account { margin-top: 10px; background: #1b2838; }
+  dialog { margin: auto; width: min(340px, 92vw); border: 0; border-radius: 16px; padding: 22px; background: #2a475e; color: #dfe8f2; }
+  dialog::backdrop { background: rgba(0,0,0,.7); }
+  dialog input { margin-top: 10px; }
+  dialog .btn { width: 100%; }
+  #msg { margin-top: 10px; min-height: 1.4em; }
+  dialog small { display: block; margin-top: 8px; opacity: .7; }
 </style>
 </head>
 <body>
-<header><img src="vm-games-logo.png" alt="" width="72" height="72"><h1>VM Games</h1></header>
+<header><img src="vm-games-logo.png" alt="" width="72" height="72"><h1>VM Games</h1><button class="btn" id="account" type="button">Log in / Sign up</button></header>
 <main>
   <input id="search" type="search" placeholder="🔍 Search games" aria-label="Search games">
   <div id="top">
@@ -35,8 +43,25 @@
   <div id="games"></div>
   <p id="none" hidden>No games found.</p>
 </main>
+<dialog id="auth">
+  <form id="authForm">
+    <h2 style="margin-top:0">Log in to download</h2>
+    <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required>
+    <input id="password" type="password" placeholder="Password (8+ characters)" aria-label="Password" autocomplete="current-password" minlength="8" required>
+    <button class="btn" type="submit" value="login">Log in</button>
+    <button class="btn" type="submit" value="signup">Create account</button>
+    <button class="btn" type="button" id="close" style="background:#667">Cancel</button>
+    <p id="msg" role="status"></p>
+    <small>Your email is used only for your VM Games account.</small>
+  </form>
+</dialog>
 <footer>Download the APK, open the file and tap Install.<br>Made by Vishal Mathur, India</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// Publishable key is safe to show. Never put a secret / service_role key here.
+const db = window.supabase && window.supabase.createClient(
+  "https://quvlnrybjylaidkupcqj.supabase.co",
+  "sb_publishable_Ys4RZ3aR4o4wVvmQEZNxfA_YlxeoFkr");
 // NAYA GAME sabse UPAR add karein: wahi "Naya game" wale bade box mein dikhega.
 const games = [
   { name: "Mind Matrix", info: "Test your memory with this memory game.", logo: "mind-matrix-logo.png", file: "mind-matrix.apk" },
@@ -63,12 +88,12 @@ function card(g, tag) {
   h.textContent = g.name;
   const p = document.createElement("p");
   p.textContent = g.info;
-  const a = document.createElement("a");
+  const a = document.createElement(g.file ? "button" : "a");
   a.className = "btn";
   if (g.file) {
-    a.href = g.file;
-    a.download = "";
+    a.type = "button";
     a.textContent = "APK Download";
+    a.addEventListener("click", () => download(g.file));
   } else {
     a.textContent = "Coming soon";
     a.style.background = "#667";
@@ -85,6 +110,41 @@ function show(q) {
 }
 $("search").addEventListener("input", e => show(e.target.value));
 show("");
+
+let session = null;
+function openAuth(text = "") {
+  $("msg").textContent = text;
+  if (!$("auth").open) $("auth").showModal();
+}
+async function download(file) {
+  if (!db) return alert("Could not load the login system. Check your internet and refresh.");
+  if (!session) return openAuth();
+  const { data, error } = await db.storage.from("games").createSignedUrl(file, 60, { download: true });
+  if (error) return alert("Download is not available right now. Please try again later.");
+  location.href = data.signedUrl;
+}
+if (db) db.auth.onAuthStateChange((_event, s) => {
+  session = s;
+  $("account").textContent = s ? "Log out" : "Log in / Sign up";
+});
+$("account").addEventListener("click", () => {
+  if (!db) return alert("Could not load the login system. Check your internet and refresh.");
+  session ? db.auth.signOut() : openAuth();
+});
+$("close").addEventListener("click", () => $("auth").close());
+$("authForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!db) return;
+  const creds = { email: $("email").value.trim(), password: $("password").value };
+  $("msg").textContent = "Please wait...";
+  const signup = e.submitter && e.submitter.value === "signup";
+  const { data, error } = signup ? await db.auth.signUp(creds) : await db.auth.signInWithPassword(creds);
+  if (error) return $("msg").textContent = error.message;
+  if (!data.session) return $("msg").textContent = "Check your email to confirm your account, then log in.";
+  session = data.session;
+  $("password").value = "";
+  $("auth").close();
+});
 </script>
 </body>
 </html>
