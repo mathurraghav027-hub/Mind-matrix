@@ -26,24 +26,24 @@
 <body>
 <header><img src="vm-games-logo.png" alt="" width="72" height="72"><h1>VM Games</h1></header>
 <main>
-  <input id="search" type="search" placeholder="🔍 Game search karein" aria-label="Game search">
+  <input id="search" type="search" placeholder="🔍 Search games" aria-label="Search games">
   <div id="top">
-    <h2>Naya game</h2>
+    <h2>New game</h2>
     <div id="featured"></div>
   </div>
-  <h2>Saare games</h2>
+  <h2>All games</h2>
   <div id="games"></div>
-  <p id="none" hidden>Koi game nahi mila.</p>
+  <p id="none" hidden>No games found.</p>
 </main>
-<footer>APK download karke file kholein aur Install dabayein.<br>Made by Vishal Mathur, India</footer>
+<footer>Download the APK, open the file and tap Install.<br>Made by Vishal Mathur, India</footer>
 <script>
 // NAYA GAME sabse UPAR add karein: wahi "Naya game" wale bade box mein dikhega.
 const games = [
-  { name: "Mind Matrix", info: "Apni yaaddasht aazmaiye is memory game mein.", logo: "mind-matrix-logo.png", file: "mind-matrix.apk" },
+  { name: "Mind Matrix", info: "Test your memory with this memory game.", logo: "mind-matrix-logo.png", file: "mind-matrix.apk" },
   // Neeche ke 3 sirf EXAMPLE hain (file nahi hai). Apna game aane par badal dein ya hata dein.
-  { name: "Car Race", info: "Tez gaadi chalaiye aur traffic se bachiye.", logo: "car-race-logo.png" },
-  { name: "Snake World", info: "Khana khaiye, lambe hoiye, deewar se bachiye.", logo: "snake-logo.png" },
-  { name: "Space War", info: "Antariksh mein dushman jahazon se ladiye.", logo: "space-logo.png" },
+  { name: "Car Race", info: "Drive fast and dodge the traffic.", logo: "car-race-logo.png" },
+  { name: "Snake World", info: "Eat food, grow longer and avoid the walls.", logo: "snake-logo.png" },
+  { name: "Space War", info: "Fight enemy ships in space.", logo: "space-logo.png" },
 ];
 
 const $ = id => document.getElementById(id);
@@ -70,7 +70,7 @@ function card(g, tag) {
     a.download = "";
     a.textContent = "APK Download";
   } else {
-    a.textContent = "Jaldi aa raha hai";
+    a.textContent = "Coming soon";
     a.style.background = "#667";
   }
   el.append(img, h, p, a);
