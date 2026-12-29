@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vishal Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #1b2838; color: #dfe8f2; }
+  header { background: #2f9e44; color: #fff; padding: 16px; text-align: center; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  input { width: 100%; padding: 13px; border: 0; border-radius: 10px; font-size: 1rem; }
+  h2 { font-size: 1.1rem; margin: 22px 0 10px; }
+  .logo { display: grid; place-items: center; aspect-ratio: 1; border-radius: 22%; object-fit: cover; background: linear-gradient(135deg,#7c6cff,#3bc9db); font-size: 2.4rem; font-weight: 800; color: #fff; }
+  #featured { background: #2a475e; border-radius: 16px; padding: 24px; text-align: center; }
+  #featured .logo { width: 180px; margin: 0 auto 12px; font-size: 5rem; }
+  #featured h3 { font-size: 1.6rem; margin-bottom: 12px; }
+  #games { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 14px; }
+  article { background: #2a475e; border-radius: 14px; padding: 14px; text-align: center; }
+  article .logo { width: 90px; margin: 0 auto 8px; }
+  .btn { display: inline-block; margin-top: 10px; padding: 10px 18px; border-radius: 8px; background: #2f9e44; color: #fff; font-weight: 700; text-decoration: none; }
+  footer { text-align: center; opacity: .6; padding: 24px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<header><h1>Vishal Games</h1></header>
+<main>
+  <input id="search" type="search" placeholder="🔍 Game search karein" aria-label="Game search">
+  <div id="top">
+    <h2>Naya game</h2>
+    <div id="featured"></div>
+  </div>
+  <h2>Saare games</h2>
+  <div id="games"></div>
+  <p id="none" hidden>Koi game nahi mila.</p>
+</main>
+<footer>APK download karke file kholein aur Install dabayein.<br>Made by Vishal Mathur, India</footer>
+<script>
+// NAYA GAME sabse UPAR add karein: wahi "Naya game" wale bade box mein dikhega.
+const games = [
+  { name: "Mind Matrix", info: "Apni yaaddasht aazmaiye is memory game mein.", logo: "mind-matrix-logo.png", file: "mind-matrix.apk" },
+  // Neeche ke 3 sirf EXAMPLE hain (file nahi hai). Apna game aane par badal dein ya hata dein.
+  { name: "Car Race", info: "Tez gaadi chalaiye aur traffic se bachiye.", logo: "car-race-logo.png" },
+  { name: "Snake World", info: "Khana khaiye, lambe hoiye, deewar se bachiye.", logo: "snake-logo.png" },
+  { name: "Space War", info: "Antariksh mein dushman jahazon se ladiye.", logo: "space-logo.png" },
+];
+
+const $ = id => document.getElementById(id);
+function card(g, tag) {
+  const el = document.createElement(tag);
+  const img = document.createElement("img");
+  img.className = "logo";
+  img.alt = g.name + " logo";
+  img.onerror = () => {
+    const d = document.createElement("div");
+    d.className = "logo";
+    d.textContent = g.name[0];
+    img.replaceWith(d);
+  };
+  img.src = g.logo;
+  const h = document.createElement("h3");
+  h.textContent = g.name;
+  const p = document.createElement("p");
+  p.textContent = g.info;
+  const a = document.createElement("a");
+  a.className = "btn";
+  if (g.file) {
+    a.href = g.file;
+    a.download = "";
+    a.textContent = "APK Download";
+  } else {
+    a.textContent = "Jaldi aa raha hai";
+    a.style.background = "#667";
+  }
+  el.append(img, h, p, a);
+  return el;
+}
+$("featured").append(card(games[0], "div"));
+function show(q) {
+  const list = games.filter(g => g.name.toLowerCase().includes(q.trim().toLowerCase()));
+  $("games").replaceChildren(...list.map(g => card(g, "article")));
+  $("none").hidden = list.length > 0;
+  $("top").hidden = q.trim() !== "";
+}
+$("search").addEventListener("input", e => show(e.target.value));
+show("");
+</script>
+</body>
+</html>

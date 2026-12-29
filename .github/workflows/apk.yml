@@ -1,6 +1,17 @@
-name: Build APK
+name: Build APK and website
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   apk:
@@ -127,3 +138,21 @@ jobs:
         with:
           name: MindMatrix-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+      - name: Prepare website
+        run: |
+          mkdir site
+          cp index.html mind-matrix-logo.png site/
+          cp android/app/build/outputs/apk/release/app-release.apk site/mind-matrix.apk
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  website:
+    needs: apk
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
