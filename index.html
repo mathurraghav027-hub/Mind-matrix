@@ -9,29 +9,35 @@
 <link rel="icon" href="vm-games-logo.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: system-ui, sans-serif; background: #1b2838; color: #dfe8f2; }
-  header { background: #2f9e44; color: #fff; padding: 16px; text-align: center; }
-  main { max-width: 760px; margin: 0 auto; padding: 16px; }
-  input { width: 100%; padding: 13px; border: 0; border-radius: 10px; font-size: 1rem; }
-  h2 { font-size: 1.1rem; margin: 22px 0 10px; }
-  .logo { display: grid; place-items: center; aspect-ratio: 1; border-radius: 22%; object-fit: cover; background: linear-gradient(135deg,#7c6cff,#3bc9db); font-size: 2.4rem; font-weight: 800; color: #fff; }
-  #featured { background: #2a475e; border-radius: 16px; padding: 24px; text-align: center; }
-  #featured .logo { width: 180px; margin: 0 auto 12px; font-size: 5rem; }
-  #featured h3 { font-size: 1.6rem; margin-bottom: 12px; }
-  #games { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 14px; }
-  article { background: #2a475e; border-radius: 14px; padding: 14px; text-align: center; }
-  article .logo { width: 90px; margin: 0 auto 8px; }
-  .btn { display: inline-block; margin-top: 10px; padding: 10px 18px; border-radius: 8px; background: #2f9e44; color: #fff; font-weight: 700; text-decoration: none; }
+  body { font-family: system-ui, sans-serif; color: #fff; min-height: 100vh; background: linear-gradient(rgba(7,6,15,.86), rgba(7,6,15,.86)), url("background.svg") center top / 900px repeat, #07060f; }
+  header { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; padding: 16px; }
+  header img { width: 42px; height: 42px; border-radius: 11px; }
+  h1 { font-size: 1.3rem; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 16px 16px; }
+  input { width: 100%; padding: 13px 18px; border: 1px solid #2c2650; border-radius: 99px; background: #15122a; color: #fff; font-size: 1rem; }
+  h2 { font-size: .85rem; letter-spacing: 3px; text-transform: uppercase; color: #00e5ff; margin: 24px 0 12px; }
+  .logo { display: grid; place-items: center; flex: none; aspect-ratio: 1; border-radius: 20%; object-fit: cover; background: #221d3d; font-size: 2rem; }
+  #featured { text-align: center; padding: 26px 18px; border: 2px solid #b14cff; border-radius: 22px; background: #07060f; box-shadow: 0 0 24px #b14cff99; }
+  #featured .logo { width: 180px; margin: 0 auto 14px; font-size: 5rem; box-shadow: 0 0 30px #00e5ff; }
+  #featured h3 { font-size: 1.7rem; }
+  #featured p { opacity: .7; }
+  article { display: flex; align-items: center; gap: 12px; background: #15122a; border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+  article .logo { width: 58px; }
+  article h3 { font-size: 1rem; }
+  article p { font-size: .82rem; opacity: .65; }
+  article .info { flex: 1; min-width: 0; }
+  .btn { display: inline-block; padding: 11px 22px; border: 0; border-radius: 99px; background: #00e5ff; color: #07060f; font: inherit; font-weight: 700; cursor: pointer; }
+  #featured .btn { margin-top: 16px; }
+  article .btn { padding: 8px 14px; font-size: .85rem; }
+  a.btn { background: #2c2650; color: #b9b4d6; cursor: default; }
+  #account { margin-left: auto; background: transparent; color: #fff; border: 1px solid #00e5ff; padding: 8px 14px; font-size: .85rem; }
   footer { text-align: center; opacity: .6; padding: 24px; font-size: .9rem; }
-  button.btn { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
-  #account { margin-top: 10px; background: #1b2838; }
-  dialog { margin: auto; width: min(340px, 92vw); border: 0; border-radius: 16px; padding: 22px; background: #2a475e; color: #dfe8f2; }
-  dialog::backdrop { background: rgba(0,0,0,.7); }
+  dialog { margin: auto; width: min(340px, 92vw); border: 2px solid #b14cff; border-radius: 18px; padding: 22px; background: #15122a; color: #fff; }
+  dialog::backdrop { background: rgba(0,0,0,.75); }
   dialog input { margin-top: 10px; }
-  dialog .btn { width: 100%; }
+  dialog .btn { width: 100%; margin-top: 10px; }
   #msg { margin-top: 10px; min-height: 1.4em; }
   dialog small { display: block; margin-top: 8px; opacity: .7; }
-  body { background: #121c2b url("background.svg") center top / 900px repeat; min-height: 100vh; }
 </style>
 </head>
 <body>
@@ -39,10 +45,10 @@
 <main>
   <input id="search" type="search" placeholder="🔍 Search games" aria-label="Search games">
   <div id="top">
-    <h2>New game</h2>
+    <h2>Featured</h2>
     <div id="featured"></div>
   </div>
-  <h2>All games</h2>
+  <h2>More games</h2>
   <div id="games"></div>
   <p id="none" hidden>No games found.</p>
 </main>
@@ -69,9 +75,9 @@ const db = window.supabase && window.supabase.createClient(
 const games = [
   { name: "Mind Matrix", info: "Test your memory with this memory game.", logo: "mind-matrix-logo.png", file: "mind-matrix.apk" },
   // Neeche ke 3 sirf EXAMPLE hain (file nahi hai). Apna game aane par badal dein ya hata dein.
-  { name: "Car Race", info: "Drive fast and dodge the traffic.", logo: "car-race-logo.png" },
-  { name: "Snake World", info: "Eat food, grow longer and avoid the walls.", logo: "snake-logo.png" },
-  { name: "Space War", info: "Fight enemy ships in space.", logo: "space-logo.png" },
+  { name: "Car Race", icon: "🏎️", info: "Drive fast and dodge the traffic.", logo: "car-race-logo.png" },
+  { name: "Snake World", icon: "🐍", info: "Eat food, grow longer and avoid the walls.", logo: "snake-logo.png" },
+  { name: "Space War", icon: "🚀", info: "Fight enemy ships in space.", logo: "space-logo.png" },
 ];
 
 const $ = id => document.getElementById(id);
@@ -83,7 +89,7 @@ function card(g, tag) {
   img.onerror = () => {
     const d = document.createElement("div");
     d.className = "logo";
-    d.textContent = g.name[0];
+    d.textContent = g.icon || g.name[0];
     img.replaceWith(d);
   };
   img.src = g.logo;
@@ -101,13 +107,19 @@ function card(g, tag) {
     a.textContent = "Coming soon";
     a.style.background = "#667";
   }
-  el.append(img, h, p, a);
+  if (tag === "article") {
+    const info = document.createElement("div");
+    info.className = "info";
+    info.append(h, p);
+    el.append(img, info, a);
+  } else el.append(img, h, p, a);
   return el;
 }
 $("featured").append(card(games[0], "div"));
 function show(q) {
   const list = games.filter(g => g.name.toLowerCase().includes(q.trim().toLowerCase()));
-  $("games").replaceChildren(...list.map(g => card(g, "article")));
+  const rows = q.trim() ? list : list.slice(1);  // the first game is already featured above
+  $("games").replaceChildren(...rows.map(g => card(g, "article")));
   $("none").hidden = list.length > 0;
   $("top").hidden = q.trim() !== "";
 }
