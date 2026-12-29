@@ -141,7 +141,7 @@ jobs:
       - name: Prepare website
         run: |
           mkdir site
-          cp index.html mind-matrix-logo.png vm-games-logo.png background.svg sitemap.xml site/
+          cp index.html mind-matrix-logo.png vm-games-logo.png background.svg sitemap.xml google22f5192737eeea21.html site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
